@@ -2,6 +2,7 @@
 
 ## v0.2.0 (2026-09-16)
 
+Repository moved to https://github.com/cradsdavis-cell/BayeSpace; samcd22/BayeSpace is the frozen original.
 Packaging, tests and fixes. No change to the models, priors or sampler configuration of v0.1.0; a
 v0.1.0 run reloads unchanged.
 

@@ -14,13 +14,13 @@ paper; `v0.2.0` adds packaging, tests and the fixes listed in the changelog.
 ## Install
 
 ```bash
-pip install git+https://github.com/samcd22/BayeSpace.git
+pip install git+https://github.com/cradsdavis-cell/BayeSpace.git
 ```
 
 or, for development:
 
 ```bash
-git clone https://github.com/samcd22/BayeSpace.git
+git clone https://github.com/cradsdavis-cell/BayeSpace.git
 cd BayeSpace
 pip install -e ".[test]"
 pytest
@@ -95,7 +95,7 @@ thesis work used and is kept for that reason; `pip install` is the simpler path.
 ## Citing
 
 Davis, S. (2025). *BayeSpace: applying Bayesian statistics to environmental and ecological phenomena.*
-PhD thesis, University of Sydney. Software: https://github.com/samcd22/BayeSpace, release v0.1.0 for
+PhD thesis, University of Sydney. Software: https://github.com/cradsdavis-cell/BayeSpace (moved from samcd22/BayeSpace in September 2026), release v0.1.0 for
 the dispersion analysis.
 
 ## Licence
