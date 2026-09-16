@@ -1,6 +1,6 @@
 import numpy as np
 from sklearn.gaussian_process import GaussianProcessRegressor
-from jaxlib.xla_extension import ArrayImpl
+from jax import Array as ArrayImpl  # public type; jaxlib.xla_extension was removed in newer jaxlib
 from sklearn.gaussian_process.kernels import Sum, Product
 from sklearn.gaussian_process.kernels import Kernel as GP_Kernel
 from sklearn.gaussian_process.kernels import RBF, WhiteKernel, Matern, RationalQuadratic, ExpSineSquared, DotProduct, ConstantKernel

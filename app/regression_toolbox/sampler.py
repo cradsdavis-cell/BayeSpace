@@ -5,7 +5,7 @@ import jax.numpy as jnp
 from data_processing.json_encoder import NumpyEncoder
 import pandas as pd
 import numpy as np
-from jaxlib.xla_extension import ArrayImpl
+from jax import Array as ArrayImpl  # public type; jaxlib.xla_extension was removed in newer jaxlib
 from jax import random
 import jax
 

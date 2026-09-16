@@ -19,6 +19,7 @@ v0.1.0 run reloads unchanged.
   `data_processing.json_encoder.NumpyEncoder`.
 - **Change:** default `data_path` and results paths are `data/` and `results/` under the working directory,
   not `/data` and `/results` at the filesystem root.
+- **Fix:** `from jaxlib.xla_extension import ArrayImpl` fails on jaxlib 0.6 and later; replaced by the public `jax.Array`.
 - `Sampler.sample_all(resample=True)` forces a fresh run instead of reloading a matching saved instance.
 - Removed `old_code/` and the committed Sphinx build from the tree (both remain in history).
 
