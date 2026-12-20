@@ -9,7 +9,7 @@ class DataProcessor:
         - process_data_name (str): The name of the processed data.
         - processor_params (dict): The parameters for the data processor.
         - train_test_split (float, optional): Ratio of training to test data. Defaults to 0.8.
-        - data_path (str, optional): The path to the raw data. Defaults to '/data'.
+        - data_path (str, optional): Folder for raw and processed data, relative to the working directory. Defaults to 'data'.
 
     Attributes:
         - process_data_name (str): The name of the processed data.
@@ -32,12 +32,13 @@ class DataProcessor:
             - process_data_name (str): The name of the processed data.
             - processor_params (dict): The parameters for the data processor.
             - train_test_split (float, optional): Ratio of training to test data. Defaults to 0.8.
-            - data_path (str, optional): The path to the raw data. Defaults to '/data'.
+            - data_path (str, optional): Folder for raw and processed data, relative to the working directory. Defaults to 'data'.
         """
         self.processed_data_name = processed_data_name
         self.processor_params = processor_params
         self.train_test_split = train_test_split
-        self.data_path = os.getcwd() + data_path
+        # Relative to the working directory; a leading slash is accepted for backward compatibility ('/data' as in v0.1.0).
+        self.data_path = os.path.join(os.getcwd(), data_path.lstrip('/\\'))
         self.processed_data = None
 
         if (not isinstance(self.train_test_split, float) or

@@ -145,7 +145,7 @@ class RawDataProcessor(DataProcessor):
 
             self._save_data(self.processed_data)
         else:
-            data_path = 'data/processed_raw_data/' + self.processed_data_name
+            data_path = os.path.join(self.data_path, 'processed_raw_data', self.processed_data_name)
             print('Data loaded from ' + data_path)
             self.processed_data = pd.read_csv(data_path + '/data.csv')
             if 'Unnamed: 0' in self.processed_data.columns:
@@ -197,7 +197,7 @@ class RawDataProcessor(DataProcessor):
             - Exception: Mismatched construction.json vs processor parameters.
         """
 
-        data_filepath = 'data/processed_raw_data/' + self.processed_data_name
+        data_filepath = os.path.join(self.data_path, 'processed_raw_data', self.processed_data_name)
         if not os.path.exists(data_filepath):
             return False
         else:
@@ -230,7 +230,7 @@ class RawDataProcessor(DataProcessor):
             - processed_data (pd.DataFrame): The processed data.
         """
 
-        data_file_path = 'data/processed_raw_data/' + self.processed_data_name
+        data_file_path = os.path.join(self.data_path, 'processed_raw_data', self.processed_data_name)
         if not os.path.exists(data_file_path):
             os.makedirs(data_file_path)
         processed_data.to_csv(data_file_path + '/data.csv')

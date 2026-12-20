@@ -5,6 +5,11 @@ Bayesian regression and Gaussian-process inference for spatial environmental mod
 parameterised by their modes, sample with NUTS, and get every run saved with its configuration so it
 can be reloaded rather than repeated.
 
+It is for researchers who know the physics of their problem, a dispersion formula, a burn-rate law, any
+closed-form model, and want posterior distributions for its unknown coefficients from sparse, noisy
+spatial measurements, without writing a probabilistic program for every change of prior, likelihood or
+data. Problems with no known equation can use the Gaussian process toolbox instead.
+
 BayeSpace was written for the PhD thesis *BayeSpace: applying Bayesian statistics to environmental and
 ecological phenomena* (S. Davis, University of Sydney, 2025). Its two case studies are the inference of
 Gaussian-plume dispersion coefficients from drone transects of a marine cloud brightening plume, and
@@ -26,7 +31,13 @@ pip install -e ".[test]"
 pytest
 ```
 
-Python 3.10 or later. CPU JAX is installed by default; follow the JAX instructions for GPU builds.
+Python 3.10 or later (tested on 3.10, 3.12 and 3.13). `pip` installs the dependencies listed in
+`pyproject.toml`: JAX and NumPyro (sampling), SymPy (model expressions), scikit-learn (Gaussian
+processes), NumPy, SciPy and pandas (numerics), joblib (saving fitted Gaussian processes), and
+matplotlib, matplotlib-label-lines, imageio, statsmodels and beautifulsoup4 (plots and diagnostics),
+with geopy used by the raw-data processor. CPU JAX is installed by default; follow the JAX instructions
+for GPU builds. On a CPU, chains run one after another unless you call
+`numpyro.set_host_device_count(n)` before importing JAX.
 Data and results are written under `data/` and `results/` in the current working directory.
 
 ## Quickstart
@@ -92,7 +103,16 @@ thesis work used and is kept for that reason; `pip install` is the simpler path.
 | `data_processing` | `SimDataProcessor`, `RawDataProcessor`, `BoxGridder` (cuboid averaging of field points) |
 | `visualisation_toolbox` | `Domain` builders and the `RegressionVisualiser` / `GPVisualiser` plotting |
 
+## Contributing and support
+
+Questions, bug reports and pull requests are welcome: open an issue at
+https://github.com/cradsdavis-cell/BayeSpace/issues, and see `CONTRIBUTING.md` for the development
+setup and how to propose a change. The API reference builds from the docstrings with
+`pip install -e ".[docs]"` and `sphinx-build -b html docs docs/_build`.
+
 ## Citing
+
+See `CITATION.cff`.
 
 Davis, S. (2025). *BayeSpace: applying Bayesian statistics to environmental and ecological phenomena.*
 PhD thesis, University of Sydney. Software: https://github.com/cradsdavis-cell/BayeSpace (moved from samcd22/BayeSpace in September 2026), release v0.1.0 for
