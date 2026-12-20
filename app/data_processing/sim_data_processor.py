@@ -33,7 +33,7 @@ class SimDataProcessor(DataProcessor):
             - Add more noise distributions as needed.
         - noise_level (float, optional): The level of noise of the simulated data. Defaults to None. Can be used interchangeably with noise_percentage.
         - noise_percentage (float, optional): The percentage of noise of the simulated data reletive to the predicted values of the model. Defaults to None. Can be used interchangeably with noise_level.
-        - data_path (str, optional): The path to save the simulated data. Defaults to '/data'.
+        - data_path (str, optional): Folder to save the simulated data in, relative to the working directory. Defaults to 'data'.
         - plot_data (bool, optional): Whether to plot the simulated data. Defaults to True.
 
     Attributes:
@@ -79,7 +79,7 @@ class SimDataProcessor(DataProcessor):
                 - 'no_noise': No noise.
             - noise_level (float, optional): The level of noise. Defaults to None. Can be used interchangeably with noise_percentage.
             - noise_percentage (float, optional): The percentage of noise reletive to the predicted values of the model. Defaults to None. Can be used interchangeably with noise_level.
-            - data_path (str, optional): The path to save the simulated data. Defaults to '/PhD_project/data/'.
+            - data_path (str, optional): Folder to save the simulated data in, relative to the working directory. Defaults to 'data'.
             - plot_data (bool, optional): Whether to plot the simulated data. Defaults to True.
 
         """
@@ -209,7 +209,9 @@ class SimDataProcessor(DataProcessor):
                 if self.noise_level is not None:
                     vec_noise = self.noise_level*np.ones(mu.size)
             if self.noise_dist == 'gaussian':
-                C = np.array([mu[i] + vec_noise[i]**2*np.random.normal() for i in range(mu.size)])
+                # vec_noise is the standard deviation (as documented). Up to v0.2.0 this line drew
+                # vec_noise[i]**2*np.random.normal(), i.e. a standard deviation of vec_noise squared.
+                C = np.array([mu[i] + vec_noise[i]*np.random.normal() for i in range(mu.size)])
             elif self.noise_dist == 'truncate_gaussian':
                 C = np.array([mu[i] + vec_noise[i]*stats.truncnorm.rvs(0, np.inf) for i in range(mu.size)])
             elif self.noise_dist == 'no_noise':
@@ -220,8 +222,7 @@ class SimDataProcessor(DataProcessor):
             data = points.copy()
             data[self.model.dependent_variable] = C
             data[self.model.dependent_variable + '_true'] = mu
-            data.replace([np.inf, -np.inf], np.nan, inplace=True)
-            data.dropna(inplace=True)
+            data = data.replace([np.inf, -np.inf], np.nan).dropna()
             self.processed_data = data
             self._save_data(self.processed_data)
         else:

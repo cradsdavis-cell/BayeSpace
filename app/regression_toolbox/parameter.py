@@ -238,6 +238,10 @@ class Parameter:
         if not isinstance(val, (float, int, np.ndarray)):
             raise TypeError("val must be a float or np.ndarray")
 
+        if not isinstance(val, (int, float)) and self.prior_params.dtype != object:
+            # an array or a string: pandas would upcast the series to object here anyway (and warn);
+            # doing it explicitly gives the same result without the warning
+            self.prior_params = self.prior_params.astype(object)
         self.prior_params[name] = val
         return self
 
@@ -628,8 +632,11 @@ class Parameter:
                                                                     self._mean_stdev_to_scale_log_norm(self.prior_params.mu, self.prior_params['sigma']))
                         return distributions.TransformedDistribution(multinorm, distributions.transforms.ExpTransform())
                     else:
+                        # _mean_stdev_to_scale_log_norm already returns the standard deviation of log(x) for a
+                        # scalar; up to v0.2.0 a second np.sqrt here gave the prior the wrong width (mean 2,
+                        # sd 0.5 came out as mean 2.19, sd 1.12)
                         return distributions.LogNormal(self._mean_stdev_to_loc_log_norm(self.prior_params.mu, self.prior_params['sigma']),
-                                                    np.sqrt(self._mean_stdev_to_scale_log_norm(self.prior_params.mu, self.prior_params['sigma'])))
+                                                    self._mean_stdev_to_scale_log_norm(self.prior_params.mu, self.prior_params['sigma']))
                     
             elif 'loc' in prior_params and 'scale' in prior_params:
                 if self.multi_mode:
