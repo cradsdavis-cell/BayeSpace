@@ -55,10 +55,18 @@ class Model:
         if model_select not in models_data:
             raise Exception('Model - model does not exist in models.json file! Please add the model first.')
         
-        self.model_string_expr = models_data[self.model_select]["model"]
-        self.independent_variables = models_data[self.model_select]["independent_variables"]
-        self.dependent_variable = models_data[self.model_select]["dependent_variable"]
-        self.all_param_names = models_data[self.model_select]["all_param_names"]
+        entry = models_data[self.model_select]
+        self._build(model_select, entry["model"], entry["independent_variables"], entry["dependent_variable"], entry["all_param_names"])
+
+    def _build(self, model_select, model_string_expr, independent_variables, dependent_variable, all_param_names):
+        """
+        Parses the model expression. Shared by the constructor and from_expression.
+        """
+        self.model_select = model_select
+        self.model_string_expr = model_string_expr
+        self.independent_variables = independent_variables
+        self.dependent_variable = dependent_variable
+        self.all_param_names = all_param_names
 
 
         self.variables = {}
@@ -95,6 +103,28 @@ class Model:
         except (sp.SympifyError, ValueError) as e:
             raise Exception('Model - invalid model string!')
    
+
+    @classmethod
+    def from_expression(cls, name: str, expression: str, independent_variables: List[str],
+                        dependent_variable: str, all_param_names: List[str]) -> 'Model':
+        """
+        Builds a model from an expression without adding it to models.json, so a model can be defined
+        in a script or notebook and nothing is written into the installed package.
+
+        Args:
+            - name (str): A name for the model. Recorded with the results.
+            - expression (str): The model as a SymPy-readable expression, e.g. 'a*x + b'.
+            - independent_variables (list): The independent variable names.
+            - dependent_variable (str): The dependent variable name.
+            - all_param_names (list): The names of all the parameters in the expression.
+
+        Returns:
+            - Model: The model.
+        """
+        model = cls.__new__(cls)
+        model.fixed_model_params = pd.Series({}, dtype='float64')
+        model._build(name, expression, list(independent_variables), dependent_variable, list(all_param_names))
+        return model
 
     def add_fixed_model_param(self, name: str, val) -> 'Model':
         """

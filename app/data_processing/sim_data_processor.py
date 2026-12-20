@@ -61,7 +61,8 @@ class SimDataProcessor(DataProcessor):
                  noise_level=None,
                  noise_percentage=None,
                  data_path='data',
-                 plot_data=True):
+                 plot_data=True,
+                 seed=None):
 
         super().__init__(processed_data_name, None,
                          train_test_split, data_path)
@@ -81,10 +82,12 @@ class SimDataProcessor(DataProcessor):
             - noise_percentage (float, optional): The percentage of noise reletive to the predicted values of the model. Defaults to None. Can be used interchangeably with noise_level.
             - data_path (str, optional): Folder to save the simulated data in, relative to the working directory. Defaults to 'data'.
             - plot_data (bool, optional): Whether to plot the simulated data. Defaults to True.
+            - seed (int, optional): Seed for the noise, so the same call always gives the same data. Defaults to None, which draws different noise each time the data is generated.
 
         """
 
         self.model = model
+        self.seed = seed
         self.domain = domain
         self.noise_dist = noise_dist
         self.noise_level = noise_level
@@ -123,6 +126,9 @@ class SimDataProcessor(DataProcessor):
             'noise_percentage': self.noise_percentage,
             'train_test_split': self.train_test_split,
         }
+        if self.seed is not None:
+            # only recorded when set, so data saved before the seed existed still matches its record
+            construction['seed'] = self.seed
         construction['model_params'] = {}
         construction['domain_params'] = {}
         construction['model_params'] = self.model.get_construction()
@@ -203,6 +209,7 @@ class SimDataProcessor(DataProcessor):
 
         if not self._check_data_exists():
             mu = model_func(pd.Series({}), points)
+            rng = np.random.default_rng(self.seed) if self.seed is not None else np.random
             if self.noise_percentage is not None:
                 vec_noise = self.noise_percentage*mu
             else:
@@ -211,9 +218,9 @@ class SimDataProcessor(DataProcessor):
             if self.noise_dist == 'gaussian':
                 # vec_noise is the standard deviation (as documented). Up to v0.2.0 this line drew
                 # vec_noise[i]**2*np.random.normal(), i.e. a standard deviation of vec_noise squared.
-                C = np.array([mu[i] + vec_noise[i]*np.random.normal() for i in range(mu.size)])
+                C = np.array([mu[i] + vec_noise[i]*rng.normal() for i in range(mu.size)])
             elif self.noise_dist == 'truncate_gaussian':
-                C = np.array([mu[i] + vec_noise[i]*stats.truncnorm.rvs(0, np.inf) for i in range(mu.size)])
+                C = np.array([mu[i] + vec_noise[i]*stats.truncnorm.rvs(0, np.inf, random_state=(rng if self.seed is not None else None)) for i in range(mu.size)])
             elif self.noise_dist == 'no_noise':
                 C = mu
             else:

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,13 +7,12 @@ name = "bayespace"
 version = "0.2.0"
 description = "Bayesian regression and Gaussian-process inference for spatial environmental models, on NumPyro and JAX"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "Samuel Davis" }]
 keywords = ["bayesian", "numpyro", "gaussian plume", "spatial statistics", "gaussian process"]
 classifiers = [
   "Programming Language :: Python :: 3",
-  "License :: OSI Approved :: MIT License",
   "Intended Audience :: Science/Research",
   "Topic :: Scientific/Engineering :: Atmospheric Science",
 ]
@@ -36,7 +35,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=7"]
+arviz = ["arviz>=0.17"]
+test = ["pytest>=7", "arviz>=0.17"]
 docs = ["sphinx>=7", "sphinx-rtd-theme", "sphinx-autodoc-typehints"]
 
 [project.urls]
@@ -55,3 +55,5 @@ regression_toolbox = ["models.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# The tests use short runs, which the convergence checks rightly flag; tests that are about the flag ask for it.
+filterwarnings = ["ignore:Sampler - convergence checks flagged:RuntimeWarning"]

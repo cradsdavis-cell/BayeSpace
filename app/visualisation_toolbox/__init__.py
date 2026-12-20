@@ -1,0 +1,3 @@
+from data_processing.precision import enable_double_precision
+
+enable_double_precision()
