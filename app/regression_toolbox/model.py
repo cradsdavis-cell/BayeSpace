@@ -105,6 +105,10 @@ class Model:
             - val: The value of the parameter.
 
         """
+        if not isinstance(val, (int, float)) and self.fixed_model_params.dtype != object:
+            # an array or a string: pandas would upcast the series to object here anyway (and warn);
+            # doing it explicitly gives the same result without the warning
+            self.fixed_model_params = self.fixed_model_params.astype(object)
         self.fixed_model_params[name] = val
         return self
 

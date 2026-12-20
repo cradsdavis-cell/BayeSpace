@@ -30,8 +30,9 @@ def test_sample_save_reload_and_resample(workdir):
         assert os.path.exists(os.path.join(inst, f)), f
     assert len(chains) == 2 * 300 and set(chains['chain'].unique()) == {1, 2}
     assert abs(samples['a'].median() - 2.0) < 0.3 and abs(samples['b'].median() - 1.0) < 0.6
-    # results land under the working directory, not at the filesystem root
-    assert os.path.abspath(s1.results_path).startswith(str(workdir))
+    # results land in <workdir>/results/..., not at the filesystem root or in a sibling such as <workdir>results/
+    assert os.path.abspath(s1.results_path) == os.path.join(str(workdir), 'results', 'regression_results', 'roundtrip')
+    assert os.path.isdir(os.path.join(str(workdir), 'data', 'processed_sim_data', 'roundtrip'))
 
     s2 = build(workdir)  # identical configuration: reloads instead of sampling
     assert s2.data_exists and s2.instance == s1.instance

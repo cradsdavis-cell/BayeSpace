@@ -85,7 +85,8 @@ class GP:
         if not isinstance(root_results_path, str):
             raise TypeError("Sampler - root_results_path must be a string")
         
-        root_results_path = os.getcwd() + root_results_path
+        # Relative to the working directory; a leading slash is accepted for backward compatibility.
+        root_results_path = os.path.join(os.getcwd(), root_results_path.lstrip('/\\'))
 
         self.data_processor = data_processor
 

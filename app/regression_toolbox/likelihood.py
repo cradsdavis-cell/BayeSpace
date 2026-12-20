@@ -59,6 +59,10 @@ class Likelihood:
             - name (str): The name of the parameter.
             - val (str, int, float): The value of the parameter, can be an int, float, or str.
         """
+        if not isinstance(val, (int, float)) and self.fixed_likelihood_params.dtype != object:
+            # an array or a string: pandas would upcast the series to object here anyway (and warn);
+            # doing it explicitly gives the same result without the warning
+            self.fixed_likelihood_params = self.fixed_likelihood_params.astype(object)
         self.fixed_likelihood_params[name] = val
         return self
 

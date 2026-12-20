@@ -93,7 +93,8 @@ class Sampler:
         if not isinstance(root_results_path, str):
             raise TypeError("Sampler - root_results_path must be a string")
         
-        root_results_path = os.getcwd() + root_results_path
+        # Relative to the working directory; a leading slash is accepted for backward compatibility.
+        root_results_path = os.path.join(os.getcwd(), root_results_path.lstrip('/\\'))
 
         self.inference_params = inference_params
         # Build every prior distribution now, outside any JAX trace. The six-mode equal-peak
@@ -208,9 +209,9 @@ class Sampler:
             raise FileNotFoundError('Sampler - fields.json not found')
         
         if 'Unnamed: 0' in samples.columns:
-            samples.drop(columns=['Unnamed: 0'], inplace=True)
+            samples = samples.drop(columns=['Unnamed: 0'])
         if 'Unnamed: 0' in chain_samples.columns:
-            chain_samples.drop(columns=['Unnamed: 0'], inplace=True)
+            chain_samples = chain_samples.drop(columns=['Unnamed: 0'])
 
         print('Samples loaded from ' + instance_folder)
         
@@ -293,7 +294,10 @@ class Sampler:
         """
         if resample or not self.data_exists:
             kernel = numpyro.infer.NUTS(self.sample_one)
-            mcmc = numpyro.infer.MCMC(kernel, num_warmup=self.n_warmup, num_samples=self.n_samples, num_chains=self.n_chains, thinning=self.thinning_rate, chain_method='parallel')
+            # parallel chains need one JAX device per chain; with fewer, NumPyro falls back to sequential
+            # chains with a warning, so choose sequential up front (same draws, no warning)
+            chain_method = 'parallel' if jax.local_device_count() >= self.n_chains else 'sequential'
+            mcmc = numpyro.infer.MCMC(kernel, num_warmup=self.n_warmup, num_samples=self.n_samples, num_chains=self.n_chains, thinning=self.thinning_rate, chain_method=chain_method)
             with numpyro.validation_enabled():
                 mcmc.run(rng_key=rng_key)
             samples = mcmc.get_samples(group_by_chain=True)
