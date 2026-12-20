@@ -101,6 +101,39 @@ class Parameter:
             self.joined_name = self.name 
             self.n_dims = 1        
         self.order = order
+        self.group_by = None
+        self.group_spread = None
+        self.group_scale = None
+
+    def vary_by(self, group: str, spread: float = 1.0, scale: str = 'log') -> 'Parameter':
+        """
+        Let this parameter take a different value in each group of the data (each experiment, site or
+        day), with the groups sharing information: partial pooling. The prior already set on the
+        parameter becomes the prior on its typical value across groups. Each group's value is drawn
+        around that typical value, and how far the groups spread is itself inferred, so groups with
+        little data are pulled towards the others and groups with a lot of data keep their own value.
+
+        Args:
+            - group (str): The column of the data that names the group each row belongs to.
+            - spread (float, optional): The scale of the half-normal prior on the between-group spread.
+              Defaults to 1.0. With scale='log' it is in natural-log units (0.7 is about a factor of two);
+              with scale='linear' it is in the units of the prior hyperparameters (before 'order' is applied).
+            - scale (str, optional): 'log' (default) multiplies the typical value by a factor per group, which
+              keeps a positive parameter positive; 'linear' adds an offset per group.
+
+        The run then reports the typical value under the parameter's name, the between-group spread as
+        '<name>_spread', and each group's value as '<name>[<group>]'.
+        """
+        if self.multivar:
+            raise ValueError("Parameter - vary_by is not available for a joint (multivariate) parameter")
+        if not isinstance(group, str):
+            raise TypeError("Parameter - group must be the name of a data column")
+        if scale not in ('log', 'linear'):
+            raise ValueError("Parameter - scale must be 'log' or 'linear'")
+        if not isinstance(spread, (int, float)) or spread <= 0:
+            raise ValueError("Parameter - spread must be a positive number")
+        self.group_by, self.group_spread, self.group_scale = group, float(spread), scale
+        return self
 
     def get_construction(self) -> dict:
         """
@@ -118,6 +151,9 @@ class Parameter:
             'order': self.order,
             'multi_mode': self.multi_mode
         }
+        if self.group_by is not None:
+            # only recorded when set, so runs saved before vary_by existed still match their record
+            construction['vary_by'] = {'group': self.group_by, 'spread': self.group_spread, 'scale': self.group_scale}
         return construction
 
     def _alpha_gamma(self, mu: Union[float, int, np.ndarray], sigma: Union[float, int, np.ndarray]) -> Union[float, int, np.ndarray]:
@@ -238,6 +274,8 @@ class Parameter:
         if not isinstance(val, (float, int, np.ndarray)):
             raise TypeError("val must be a float or np.ndarray")
 
+        if isinstance(val, int) and not isinstance(val, bool):
+            val = float(val)    # keeps the series one dtype: an int followed by a float would need a silent upcast
         if not isinstance(val, (int, float)) and self.prior_params.dtype != object:
             # an array or a string: pandas would upcast the series to object here anyway (and warn);
             # doing it explicitly gives the same result without the warning

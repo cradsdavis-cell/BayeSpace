@@ -11,3 +11,6 @@ docs/_build/
 .ipynb_checkpoints
 # MacOS
 .DS_Store
+# Packaging output
+/build/
+/dist/

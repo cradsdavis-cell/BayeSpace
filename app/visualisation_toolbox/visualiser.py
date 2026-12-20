@@ -1341,6 +1341,7 @@ class RegressionVisualiser(Visualiser):
         self.samples = sampler.samples
         self.chain_samples = sampler.chain_samples
         self.fields = sampler.fields
+        self.diagnostics = sampler.diagnostics
         
         self.model_func = sampler.model_func
         self.model_sum_expr = sampler.model.sum_expr
@@ -1354,10 +1355,13 @@ class RegressionVisualiser(Visualiser):
         self.params_upper = self._get_ag_samples(self.samples, 0.95)
         self.params_max = self.samples.max()
 
-        test_predictions = self.model_func(self.params_median, self.testing_data)
-        test_measured = self.testing_data[self.dependent_variable[0]]
+        # each test row gets its own group's value for a parameter that varies by group
+        test_params = sampler._row_params(self.params_median, self.testing_data)
+        test_predictions = self.model_func(test_params, self.testing_data)
+        dependent = self.dependent_variable if isinstance(self.dependent_variable, str) else self.dependent_variable[0]
+        test_measured = self.testing_data[dependent]
 
-        log_likelihood = self.likelihood_func(test_predictions, self.params_median).log_prob(jnp.array(test_measured)).sum()
+        log_likelihood = self.likelihood_func(test_predictions, test_params).log_prob(jnp.array(test_measured)).sum()
         
         self.RMSE = np.sqrt(np.mean((test_predictions-test_measured)**2))
         self.AIC = 2*self.params_median.size - 2*log_likelihood
@@ -1816,6 +1820,7 @@ class RegressionVisualiser(Visualiser):
         """
         Generates and saves the summary of the inference results. This is a JSON file which includes:
             - RMSE, AIC and BIC values
+            - The convergence checks: R-hat and effective sample size per parameter, divergences and any warnings
             - The lower, median and upper values for each parameter in each chain
             - The autocorrelation values for each parameter in each chain
             - The lower, median and upper values for each parameter overall
@@ -1832,6 +1837,7 @@ class RegressionVisualiser(Visualiser):
             summary['RMSE'] = self.RMSE
             summary['AIC'] = self.AIC
             summary['BIC'] = self.BIC
+            summary['convergence'] = self.diagnostics
             for chain_num in range(self.n_chains):
                 summary['chain_' + str(chain_num + 1)] = {}
                 samples = self.chain_samples[self.chain_samples['chain'] == chain_num + 1].drop(columns=['chain', 'sample_index'])

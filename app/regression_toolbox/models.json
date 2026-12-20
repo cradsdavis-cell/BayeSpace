@@ -92,27 +92,6 @@
             "n"
         ]
     }, 
-    "test": {
-        "model": "a*x", 
-        "independent_variables": [
-            "x"
-        ], 
-        "dependent_variable": "y", 
-        "all_param_names": [
-            "a"
-        ]
-    }, 
-    "test2": {
-        "model": "a*x^3 + b*x^2", 
-        "independent_variables": [
-            "x"
-        ], 
-        "dependent_variable": "y", 
-        "all_param_names": [
-            "a", 
-            "b"
-        ]
-    }, 
     "alt_gpm_norm": {
         "model": "Q/(2*pi*R_y*R_z*x^(b_y+b_z))*exp(-y^2/(2*R_y^2*x^(2*b_y)))*(exp(-(z-H)^2/(2*R_z^2*x^(2*b_z)))+exp(-(z+H)^2/(2*R_z^2*x^(2*b_z))))", 
         "independent_variables": [

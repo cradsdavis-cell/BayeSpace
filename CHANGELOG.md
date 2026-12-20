@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+New:
+
+- **Convergence checks on every run.** `Sampler.sample_all` computes the split R-hat and effective sample
+  size of each parameter and counts divergent transitions, saves them as `diagnostics.json`, keeps them in
+  `sampler.diagnostics` and raises a `RuntimeWarning` listing anything outside the usual limits (R-hat above
+  1.01, effective sample size below 400, any divergence, a single chain). Runs saved by earlier versions are
+  checked when they are loaded. The visualiser's `summary.json` carries the same numbers.
+- **`Sampler.recovery_check`** simulates data from the fitted model at known parameter values, fits the model
+  to it again and reports whether the known values come back.
+- **`Sampler.summarise_modes`** describes a multi-modal posterior mode by mode: weight, peak, range and how
+  much of each mode every chain supplied.
+- **`Sampler.to_arviz`** (optional extra `bayespace[arviz]`) exports the draws, the pointwise log-likelihood
+  and posterior predictive draws for leave-one-out cross-validation and model comparison. Works with ArviZ
+  0.x and 1.x. `Sampler.pointwise` returns the same arrays without ArviZ.
+- **Partial pooling: `Parameter.vary_by(column)`** lets a parameter take its own value in each experiment,
+  site or day while the groups share information.
+- **`ResidualGP`** fits a Gaussian process to the residuals of a fitted model and predicts with both.
+- **`Model.from_expression`** defines a model in a script without writing to the installed `models.json`.
+- **`DataFrameProcessor`** takes a table already in memory.
+- **`SimDataProcessor(seed=...)`** makes simulated noise repeatable. Without a seed nothing changes.
+- **`Sampler(target_accept=...)`**, the standard remedy for divergent transitions.
+- **`import bayespace`** now works: the main classes under one name. The toolbox imports are unchanged.
+- A workflow that publishes the API reference to GitHub Pages.
+- Packaging: the licence is declared as an SPDX expression (setuptools 77 or later), ahead of the
+  February 2027 cut-off for the old form.
+
+Changes to defaults and behaviour:
+
+- **64-bit by default.** Importing BayeSpace switches JAX to 64-bit floats; set `BAYESPACE_X64=0` to keep
+  32-bit. Draws differ in the last digits from 32-bit runs. Saved runs reload unchanged.
+- **Fix:** a parameter with a non-zero `order` whose draw was negative reached the model unscaled, while the
+  saved samples were scaled by `10**order`. Positive parameters, and any parameter with `order=0`, were not
+  affected.
+- **Fix:** a dependent variable whose name is longer than one character (`'conc'`) was looked up by its
+  first letter. A parameter whose name merely contains `and` (`'band'`) was treated as a joint parameter.
+- **Removed** the placeholder models `test` (`a*x`) and `test2` (`a*x^3 + b*x^2`) from `models.json`. If you
+  used one, rebuild it with `Model.from_expression('test', 'a*x', ['x'], 'y', ['a'])`.
+- Tests: 71 (was 45).
+
+Earlier in this cycle:
+
 Two fixes change results for new runs (saved data and saved runs reload unchanged; `v0.1.0` stays the
 version to reproduce earlier work):
 

@@ -27,6 +27,7 @@ Questions and bug reports: https://github.com/cradsdavis-cell/BayeSpace/issues. 
    regression_toolbox/model
    regression_toolbox/parameter
    regression_toolbox/sampler
+   regression_toolbox/diagnostics
    regression_toolbox/tr_norm
 
 .. toctree::
@@ -43,12 +44,15 @@ Questions and bug reports: https://github.com/cradsdavis-cell/BayeSpace/issues. 
    data_processing/data_processor
    data_processing/sim_data_processor
    data_processing/raw_data_processor
+   data_processing/frame_data_processor
    data_processing/box_gridder
+   data_processing/precision
 
 .. toctree::
    :maxdepth: 2
    :caption: Gaussian Processing
 
    gaussian_process_toolbox/gaussian_processor
+   gaussian_process_toolbox/residual_gp
    gaussian_process_toolbox/kernel
    gaussian_process_toolbox/transformation
