@@ -22,6 +22,8 @@ paper; `v0.2.0` adds packaging, tests and the fixes listed in the changelog.
 pip install git+https://github.com/cradsdavis-cell/BayeSpace.git
 ```
 
+Add ArviZ for cross-validation and model comparison with
+`pip install "bayespace[arviz] @ git+https://github.com/cradsdavis-cell/BayeSpace.git"`,
 or, for development:
 
 ```bash
@@ -38,6 +40,9 @@ matplotlib, matplotlib-label-lines, imageio, statsmodels and beautifulsoup4 (plo
 with geopy used by the raw-data processor. CPU JAX is installed by default; follow the JAX instructions
 for GPU builds. On a CPU, chains run one after another unless you call
 `numpyro.set_host_device_count(n)` before importing JAX.
+BayeSpace switches JAX to 64-bit floats when it is imported, because 32-bit is too coarse for models whose
+terms span many orders of magnitude; set the environment variable `BAYESPACE_X64=0` to keep JAX's 32-bit
+default.
 Data and results are written under `data/` and `results/` in the current working directory.
 
 ## Quickstart
@@ -46,19 +51,13 @@ Simulate a noisy line, infer its slope and intercept, and plot the diagnostics.
 
 ```python
 import pandas as pd
-from regression_toolbox.model import Model
-from regression_toolbox.likelihood import Likelihood
-from regression_toolbox.parameter import Parameter
-from regression_toolbox.sampler import Sampler
-from visualisation_toolbox.domain import Domain
-from visualisation_toolbox.visualiser import RegressionVisualiser
-from data_processing.sim_data_processor import SimDataProcessor
+from bayespace import Model, Likelihood, Parameter, Sampler, Domain, RegressionVisualiser, SimDataProcessor
 
-# a forward model is an equation string registered in models.json ('line' is y = a*x + b)
+# a forward model is an equation string; 'line' (y = a*x + b) is one of those shipped in models.json
 truth = Model('line').add_fixed_model_param('a', 1).add_fixed_model_param('b', 1)
 domain = Domain(1, 'linear').add_domain_param('min', 0).add_domain_param('max', 100).add_domain_param('n_points', 50)
 domain.build_domain()
-data = SimDataProcessor('linear_example', truth, domain, noise_dist='gaussian', noise_level=1)
+data = SimDataProcessor('linear_example', truth, domain, noise_dist='gaussian', noise_level=1, seed=0)
 
 a = Parameter(name='a', prior_select='gaussian').add_prior_param('mu', 1).add_prior_param('sigma', 1)
 b = Parameter(name='b', prior_select='gaussian').add_prior_param('mu', 1).add_prior_param('sigma', 1)
@@ -73,10 +72,72 @@ vis.get_traceplots(); vis.get_autocorrelations()
 vis.plot_posterior('a', [-2, 2]); vis.show_predictions(domain, 'predictions', '1D')
 ```
 
-Register your own model with `add_model(name, expression, independent_variables, dependent_variable, parameters)`
-from `regression_toolbox.model`; expressions are parsed by SymPy and compiled to JAX. Multivariate and
+The toolboxes can also be imported directly (`from regression_toolbox.sampler import Sampler`), as in
+earlier versions. Define your own model with
+`Model.from_expression(name, expression, independent_variables, dependent_variable, parameters)`, or add it
+to the shipped list with `add_model(...)`; expressions are parsed by SymPy and compiled to JAX. Data you
+already hold as a table goes in through `DataFrameProcessor(name, table, independent_variables, dependent_variable)`.
+Multivariate and
 mixture priors (for example a log-normal mixture with one mode per Pasquill-Gifford class) are built with
 `Parameter(name=[...], prior_select='log_norm', multi_mode=True)`; see the plume notebook.
+
+## Checking a run
+
+A sampler can agree with itself and still be wrong, so every run is checked when it finishes. `sample_all`
+saves the split R-hat and effective sample size of each parameter and the number of divergent transitions
+in `diagnostics.json`, keeps them in `sampler.diagnostics`, and raises a warning listing anything outside
+the usual limits (R-hat above 1.01, effective sample size below 400, any divergence, a single chain).
+
+```python
+sampler.diagnostics['parameters']['a']   # {'r_hat': ..., 'ess': ..., 'chain_medians': [...]}
+check = sampler.recovery_check()         # can this model, with these priors and this data, find its own parameters?
+check['recovered'], check['parameters']['a']
+modes = sampler.summarise_modes()        # one row per posterior mode: weight, peak, range, share from each chain
+idata = sampler.to_arviz()               # then arviz.loo(idata), arviz.compare(...), posterior predictive plots
+```
+
+- `recovery_check` simulates data from the fitted model at known parameter values, fits the model again and
+  reports whether the known values come back inside the posterior interval. If they do not, the estimates
+  from the real data are not to be trusted either.
+- `summarise_modes` is for a posterior with more than one peak, where a single median and interval describe
+  a place no draw came from. A mode supplied by one chain only means the chains did not mix between modes.
+- `to_arviz` carries the draws, the pointwise log-likelihood and one simulated data set per draw, which is
+  what leave-one-out cross-validation and posterior predictive checks need.
+
+## Parameters that differ between experiments
+
+When the data comes from several experiments, sites or days, a parameter can take its own value in each
+while the groups share information (partial pooling). The prior on the parameter becomes the prior on its
+typical value, the spread between groups is inferred, and a group with little data is pulled towards the
+others.
+
+```python
+Q = Parameter('Q', prior_select='log_norm').add_prior_param('peak', 1).add_prior_param('scale', 1)
+Q.vary_by('experiment', spread=0.5)      # 'experiment' is a column of the data
+```
+
+The samples then hold `Q` (the typical value), `Q_spread` and one column per group, such as `Q[day1]`.
+Prediction plots over a domain, which has no group column, use the typical value.
+Hierarchical models are harder to sample: if the run reports divergent transitions, raise
+`Sampler(..., target_accept=0.95)`.
+
+## A Gaussian process on what the model leaves over
+
+`ResidualGP` fits a Gaussian process to the residuals of a fitted physical model and predicts with the two
+together, so structure the model cannot represent is learned from the data near where it was measured.
+
+```python
+from bayespace import Kernel, ResidualGP
+
+kernel = Kernel({('matern', 'x'): [0]})
+kernel.add_kernel_param('matern', 'x', 'length_scale', 1.0).add_kernel_param('matern', 'x', 'nu', 2.5)
+combined = ResidualGP(sampler, kernel).train()
+combined.score()                         # test error of the model alone and of model plus Gaussian process
+combined.predict(domain.points)          # model, residual, mean, std, lower, upper at new points
+```
+
+This is a two-stage fit: the model's parameters are not estimated again, so read the combination as a better
+predictor and the parameters as before.
 
 ## Notebooks
 
@@ -98,9 +159,10 @@ thesis work used and is kept for that reason; `pip install` is the simpler path.
 
 | Package | Holds |
 |---|---|
-| `regression_toolbox` | `Model` (equation strings to JAX), `Parameter` (priors), `Likelihood`, `Sampler` (NUTS, save and reload) |
-| `gaussian_process_toolbox` | `GP`, `Kernel`, `Transformation` on scikit-learn kernels |
-| `data_processing` | `SimDataProcessor`, `RawDataProcessor`, `BoxGridder` (cuboid averaging of field points) |
+| `bayespace` | The main classes of the four toolboxes under one import name |
+| `regression_toolbox` | `Model` (equation strings to JAX), `Parameter` (priors, per-group values), `Likelihood`, `Sampler` (NUTS, save and reload, checks), `diagnostics` |
+| `gaussian_process_toolbox` | `GP`, `Kernel`, `Transformation` on scikit-learn kernels; `ResidualGP` |
+| `data_processing` | `SimDataProcessor`, `RawDataProcessor`, `DataFrameProcessor`, `BoxGridder` (cuboid averaging of field points) |
 | `visualisation_toolbox` | `Domain` builders and the `RegressionVisualiser` / `GPVisualiser` plotting |
 
 ## Contributing and support
