@@ -6,9 +6,18 @@
 BayeSpace documentation
 =======================
 
-Add your content using ``reStructuredText`` syntax. See the
-`reStructuredText <https://www.sphinx-doc.org/en/master/usage/restructuredtext/index.html>`_
-documentation for details.
+BayeSpace fits closed-form spatial models to data by Bayesian inference. Write the forward model as
+an equation, attach a prior to each unknown coefficient and choose a likelihood; BayeSpace samples the
+posterior with NUTS in NumPyro and returns samples, diagnostics and predictions. Every run is saved with
+its full configuration, so a repeated configuration reloads instead of resampling. A second toolbox fits
+Gaussian process regressions on scikit-learn kernels.
+
+Install with ``pip install git+https://github.com/cradsdavis-cell/BayeSpace.git``. The README has a
+quickstart, and ``notebooks/`` has worked examples for regression, Gaussian processes and the plume and
+species case studies. The pages below are the API reference, generated from the docstrings.
+
+Questions and bug reports: https://github.com/cradsdavis-cell/BayeSpace/issues. How to contribute:
+``CONTRIBUTING.md`` in the repository.
 
 .. toctree::
    :maxdepth: 2

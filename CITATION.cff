@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use BayeSpace in your research, please cite it as below."
+title: "BayeSpace"
+abstract: "Bayesian regression of closed-form spatial models on NumPyro and JAX, with saved, reloadable runs, and Gaussian process regression on scikit-learn kernels."
+authors:
+  - family-names: Davis
+    given-names: Samuel
+    affiliation: "The University of Sydney"
+version: 0.2.0
+date-released: 2026-09-16
+license: MIT
+repository-code: "https://github.com/cradsdavis-cell/BayeSpace"
+keywords:
+  - Bayesian inference
+  - NumPyro
+  - JAX
+  - Gaussian process
+  - atmospheric dispersion
+references:
+  - type: thesis
+    authors:
+      - family-names: Davis
+        given-names: Samuel
+    title: "BayeSpace: Applying Bayesian Statistics to Environmental and Ecological Phenomena"
+    institution:
+      name: "The University of Sydney"
+    year: 2025
+    thesis-type: PhD
