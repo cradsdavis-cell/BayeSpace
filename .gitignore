@@ -14,3 +14,4 @@ docs/_build/
 # Packaging output
 /build/
 /dist/
+*.egg-info/
