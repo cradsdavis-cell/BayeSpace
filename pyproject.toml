@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bayespace"
-version = "0.2.0"
+version = "0.3.0"
 description = "Bayesian regression and Gaussian-process inference for spatial environmental models, on NumPyro and JAX"
 readme = "README.md"
 license = "MIT"
@@ -41,6 +41,7 @@ docs = ["sphinx>=7", "sphinx-rtd-theme", "sphinx-autodoc-typehints"]
 
 [project.urls]
 Homepage = "https://github.com/cradsdavis-cell/BayeSpace"
+Documentation = "https://cradsdavis-cell.github.io/BayeSpace/"
 Issues = "https://github.com/cradsdavis-cell/BayeSpace/issues"
 
 [tool.setuptools]
