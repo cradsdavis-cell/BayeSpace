@@ -11,7 +11,7 @@ spatial measurements, without writing a probabilistic program for every change o
 data. Problems with no known equation can use the Gaussian process toolbox instead.
 
 BayeSpace was written for the PhD thesis *BayeSpace: applying Bayesian statistics to environmental and
-ecological phenomena* (S. Davis, University of Sydney, 2025). Its two case studies are the inference of
+ecological phenomena* ([S. Davis](https://restlessoptimism.com/about), University of Sydney, 2025). Its two case studies are the inference of
 Gaussian-plume dispersion coefficients from drone transects of a marine cloud brightening plume, and
 Gaussian-process species-distribution models. Release `v0.1.0` is the commit used for the dispersion
 paper; `v0.2.0` adds packaging, tests and the fixes listed in the changelog; `v0.3.0`
